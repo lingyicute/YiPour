@@ -1081,8 +1081,12 @@
     }
     for (let k = segs.length; k < units.length; k++) {
       const e = makeSeg(units[k]);
-      if (animate) { e.style.height = '0px'; glass.appendChild(e); void e.offsetHeight; e.style.height = ''; }
-      else glass.appendChild(e);
+      if (animate) e.style.height = '0px';
+      glass.appendChild(e);
+    }
+    if (animate && segs.length < units.length) {
+      void glass.offsetHeight;
+      for (let k = segs.length; k < units.length; k++) glass.children[k].style.height = '';
     }
     slot.setAttribute('aria-label', describe(i));
     slot.setAttribute('aria-pressed', sel === i);
