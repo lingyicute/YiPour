@@ -974,7 +974,7 @@
 
   /* ---------- 存档 / 读档 ---------- */
   function persist() {
-    if (over || !hist.length) { store.game = null; }
+    if (!hasProgress()) { store.game = null; }
     else {
       store.game = {
         diff, init: initState, acc: Math.round(acc), started, hu: hintsUsed,
@@ -1163,7 +1163,7 @@
     startPuzzle(p.tubes);
   }
   function replayGame() { startPuzzle(initState); }
-  const hasProgress = () => hist.length > 0 && !over;
+  const hasProgress = () => !over && (started || hintsUsed > 0 || hist.length > 0);
   function confirmLeave(then, label) {
     if (!hasProgress()) { then(); return; }
     showDialog({
