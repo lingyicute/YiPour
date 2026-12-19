@@ -1233,6 +1233,7 @@
     const color = tubes[a][tubes[a].length - 1];
     applyPour(tubes, a, b);
     hist.push({ t: 'p', a, b, n });
+    const result = isSolved(tubes) ? finishRound() : null;
     updateHUD();
     await animatePour(a, b, n, color, gen);
     if (gen !== generation) return;
@@ -1240,8 +1241,8 @@
     refreshSeals(true);
     busy = false;
     updateHUD();
+    if (result) { showWin(result); return; }
     persist();
-    if (isSolved(tubes)) { win(); return; }
     if (!hasMoves()) toast('没有可倒的步骤了：试试撤销，或者加一支空试管');
   }
   function hasMoves() {
@@ -1351,11 +1352,8 @@
   }
 
   /* ---------- 胜利 ---------- */
-  function win() {
-    over = true; pause(); tick();
-    updateHUD();
-    labEl.classList.add('won');
-    sfx.win();
+  function finishRound() {
+    over = true; pause();
     const moves = moveCount();
     const eligible = !addUsed;
     const prev = store.records[diff];
@@ -1366,6 +1364,11 @@
       store.records[diff] = { moves: Math.min(moves, prev ? prev.moves : Infinity), time: Math.min(time, prev ? prev.time : Infinity) };
     }
     store.game = null; save();
+    return { moves, eligible, newMoves, newTime };
+  }
+  function showWin({ moves, eligible, newMoves, newTime }) {
+    labEl.classList.add('won');
+    sfx.win();
     const d = DIFFS[diff];
     const gen = generation;
     setTimeout(() => {
