@@ -651,7 +651,12 @@
     return n;
   }
   const isSolved = (s) => s.every(t => t.length === 0 || isSealed(t));
-  const stateKey = (s) => s.map(t => t.map(c => String.fromCharCode(97 + c)).join('')).sort().join('|');
+  function tubeKey(t) {
+    let key = '';
+    for (const c of t) key += String.fromCharCode(97 + c);
+    return key;
+  }
+  const stateKey = (s) => s.map(tubeKey).sort().join('|');
 
   /* 最佳优先搜索：既用来保证新题可解，也用来给提示。返回 [[from,to],…]；无解或超出预算返回 null */
   function solve(start, limit = 30000) {
