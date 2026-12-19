@@ -969,23 +969,33 @@
   };
   const moveCount = () => hist.filter(h => h.t === 'p').length;
 
+  const elapsed = () => acc + (lastTs === null ? 0 : performance.now() - lastTs);
   function tick() {
-    if (lastTs !== null) { const n = performance.now(); acc += n - lastTs; lastTs = n; }
+    const ms = elapsed();
+    $('#time').textContent = fmt(ms);
+    tickId = setTimeout(tick, Math.ceil(1000 - ms % 1000));
+  }
+  function pause() {
+    if (lastTs === null) return;
+    clearTimeout(tickId);
+    acc = elapsed(); lastTs = null;
     $('#time').textContent = fmt(acc);
   }
-  function pause() { if (lastTs !== null) { tick(); lastTs = null; } }
   function resume() {
-    if (started && !over && !dialogOpen && !document.hidden && lastTs === null) lastTs = performance.now();
+    if (!started || over || dialogOpen || document.hidden || lastTs !== null) return;
+    lastTs = performance.now();
+    tick();
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); persist(); } else resume(); });
   addEventListener('pagehide', () => { pause(); persist(); });
+  addEventListener('pageshow', resume);
 
   /* ---------- 存档 / 读档 ---------- */
   function persist() {
     if (!hasProgress()) { store.game = null; }
     else {
       store.game = {
-        diff, init: initState, acc: Math.round(acc), started, addUsed, hu: hintsUsed,
+        diff, init: initState, acc: Math.round(elapsed()), started, addUsed, hu: hintsUsed,
         hist: hist.map(h => h.t === 'a' ? [-1, -1] : [h.a, h.b]),
       };
     }
@@ -1139,7 +1149,7 @@
     const done = tubes.filter(isSealed).length;
     $('#subtitle').textContent = `${d.name} · ${d.colors} 色 · 已封盖 ${done}/${d.colors}`;
     $('#moves').textContent = moveCount();
-    $('#time').textContent = fmt(acc);
+    $('#time').textContent = fmt(elapsed());
     $('#hintCnt').textContent = hintsLeft;
     $('#addCnt').textContent = ADD_LIMIT - (addUsed ? 1 : 0);
     $('#undoBtn').disabled = busy || over || !hist.length;
@@ -1154,7 +1164,7 @@
   }
   function startPuzzle(init, resumeState) {
     generation++;
-    clearInterval(tickId); clearHint();
+    clearTimeout(tickId); clearHint();
     initState = init.map(t => t.slice());
     tubes = (resumeState ? resumeState.tubes : init).map(t => t.slice());
     hist = resumeState ? resumeState.hist : [];
@@ -1168,7 +1178,6 @@
     buildBoard(true);
     updateHUD(); markChips();
     resume();
-    tickId = setInterval(tick, 250);
     persist();
   }
   function newGame() {
