@@ -608,7 +608,7 @@
 
 <div class="snackbar" id="snack" role="status" aria-live="polite"></div>
 
-<div class="scrim" id="scrim" aria-hidden="true">
+<div class="scrim" id="scrim" aria-hidden="true" inert>
   <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dTitle">
     <div class="d-icon" id="dIcon"></div>
     <h2 id="dTitle"></h2>
@@ -876,8 +876,12 @@
 
   /* ========== 对话框 / 提示条 ========== */
   const scrim = $('#scrim');
-  let dialogOpen = false;
+  let dialogOpen = false, returnFocus = null;
   function showDialog({ icon: ic = 'info', title, body, actions }) {
+    if (!dialogOpen) {
+      const active = document.activeElement;
+      returnFocus = pops.find(p => p.el.contains(active))?.btn || active;
+    }
     closePops();
     $('#dIcon').innerHTML = icon(ic);
     $('#dTitle').textContent = title;
@@ -887,15 +891,19 @@
       const b = document.createElement('button');
       b.className = 'btn ' + (a.primary ? 'filled' : 'text');
       b.textContent = a.label;
-      b.onclick = () => { closeDialog(); a.onClick?.(); };
+      b.onclick = () => { if (dialogOpen) { closeDialog(); a.onClick?.(); } };
       box.appendChild(b);
     });
     dialogOpen = true; pause();
     scrim.classList.add('open'); scrim.setAttribute('aria-hidden', 'false');
-    setTimeout(() => box.lastChild?.focus({ preventScroll: true }), 50);
+    scrim.inert = false;
+    box.firstChild?.focus({ preventScroll: true });
   }
   function closeDialog() {
     dialogOpen = false;
+    scrim.inert = true;
+    returnFocus?.focus({ preventScroll: true });
+    returnFocus = null;
     scrim.classList.remove('open'); scrim.setAttribute('aria-hidden', 'true');
     resume();
   }
