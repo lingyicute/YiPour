@@ -979,7 +979,8 @@
     const s = Math.floor(ms / 1000);
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   };
-  const moveCount = () => hist.filter(h => h.t === 'p').length;
+  // 历史只有倒水和加管；撤销加管后 addUsed 仍为真，按实际管数扣除。
+  const moveCount = () => hist.length - (tubes.length - initState.length);
 
   const elapsed = () => acc + (lastTs === null ? 0 : performance.now() - lastTs);
   function tick() {
