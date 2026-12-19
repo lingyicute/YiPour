@@ -710,9 +710,8 @@
     return null;
   }
 
-  /* 出题：随机装填 + 求解器验证，保证有解；极端情况下返回最后一次随机结果 */
+  /* 出题：随机装填 + 求解器验证，保证有解；重试耗尽时改用环形局面 */
   function makePuzzle(colors, empties = 2, rnd = Math.random) {
-    let last = null;
     for (let tries = 0; tries < 200; tries++) {
       const units = [];
       for (let c = 0; c < colors; c++) for (let i = 0; i < CAP; i++) units.push(c);
@@ -720,12 +719,15 @@
       const tubes = [];
       for (let i = 0; i < colors; i++) tubes.push(units.slice(i * CAP, i * CAP + CAP));
       for (let i = 0; i < empties; i++) tubes.push([]);
-      last = tubes;
       if (tubes.some(isSealed)) continue;
       const sol = solve(tubes, 20000);
       if (sol && sol.length >= colors) return { tubes, solution: sol };
     }
-    return { tubes: last, solution: null };
+    // 每管顶部换成下一色；先倒出一份到空管，再沿环依次补满。
+    const tubes = Array.from({ length: colors }, (_, c) =>
+      [...Array(CAP - 1).fill(c), (c + 1) % colors]);
+    for (let i = 0; i < empties; i++) tubes.push([]);
+    return { tubes, solution: solve(tubes) };
   }
   /* CORE-END */
 
