@@ -1301,7 +1301,12 @@
     const rest = `translateY(${lift}px)`;
     sa.classList.add('pouring');
     const go = tubeEl.animate([{ transform: rest }, { transform: pose }], { duration: 260, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
-    try { await go.finished; } catch { return; }
+    try { await go.finished; } catch {
+      if (gen !== generation) return;
+      sa.classList.remove('pouring');
+      syncTube(a, false); syncTube(b, false);
+      return;
+    }
     if (gen !== generation) return;
 
     // 水柱：从瓶口落到目标试管的新液面
@@ -1324,7 +1329,7 @@
     if (gen !== generation) return;
 
     const back = tubeEl.animate([{ transform: pose }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'forwards' });
-    try { await back.finished; } catch { return; }
+    try { await back.finished; } catch { /* 回程取消也要复位 */ }
     if (gen !== generation) return;
     tubeEl.style.transition = 'none';
     sa.classList.remove('selected', 'pouring');
