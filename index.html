@@ -949,6 +949,7 @@
   let diff = store.diff;
   let tubes = [], initState = [], slots = [], hist = [];
   let sel = -1, busy = false, over = false, started = false;
+  let addUsed = false;
   let hintsLeft = HINT_LIMIT, hintsUsed = 0, hintTimer = 0;
   let acc = 0, lastTs = null, tickId = 0, generation = 0;
   let curCols = 1, tw = 48, lastFitKey = '';
@@ -959,7 +960,6 @@
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   };
   const moveCount = () => hist.filter(h => h.t === 'p').length;
-  const addUsed = () => hist.some(h => h.t === 'a');
 
   function tick() {
     if (lastTs !== null) { const n = performance.now(); acc += n - lastTs; lastTs = n; }
@@ -977,7 +977,7 @@
     if (!hasProgress()) { store.game = null; }
     else {
       store.game = {
-        diff, init: initState, acc: Math.round(acc), started, hu: hintsUsed,
+        diff, init: initState, acc: Math.round(acc), started, addUsed, hu: hintsUsed,
         hist: hist.map(h => h.t === 'a' ? [-1, -1] : [h.a, h.b]),
       };
     }
@@ -1006,7 +1006,11 @@
       }
       if (isSolved(cur)) return false;
       diff = g.diff; store.diff = diff;
-      startPuzzle(g.init, { tubes: cur, hist: h, started: g.started === true, acc: Number.isFinite(g.acc) && g.acc >= 0 ? g.acc : 0, hu: Number.isInteger(g.hu) ? Math.min(HINT_LIMIT, Math.max(0, g.hu)) : 0 });
+      startPuzzle(g.init, {
+        tubes: cur, hist: h, started: g.started === true, addUsed: g.addUsed === true,
+        acc: Number.isFinite(g.acc) && g.acc >= 0 ? g.acc : 0,
+        hu: Number.isInteger(g.hu) ? Math.min(HINT_LIMIT, Math.max(0, g.hu)) : 0,
+      });
       return true;
     } catch { return false; }
   }
@@ -1129,10 +1133,10 @@
     $('#moves').textContent = moveCount();
     $('#time').textContent = fmt(acc);
     $('#hintCnt').textContent = hintsLeft;
-    $('#addCnt').textContent = ADD_LIMIT - (addUsed() ? 1 : 0);
+    $('#addCnt').textContent = ADD_LIMIT - (addUsed ? 1 : 0);
     $('#undoBtn').disabled = busy || over || !hist.length;
     $('#hintBtn').disabled = busy || over || hintsLeft <= 0;
-    $('#addBtn').disabled = busy || over || addUsed();
+    $('#addBtn').disabled = busy || over || addUsed;
   }
 
   /* ---------- 开局 ---------- */
@@ -1147,6 +1151,7 @@
     tubes = (resumeState ? resumeState.tubes : init).map(t => t.slice());
     hist = resumeState ? resumeState.hist : [];
     acc = resumeState ? resumeState.acc : 0;
+    addUsed = resumeState?.addUsed === true || hist.some(h => h.t === 'a');
     hintsUsed = resumeState ? resumeState.hu : 0;
     hintsLeft = HINT_LIMIT - hintsUsed;
     sel = -1; busy = false; over = false; lastTs = null;
@@ -1163,7 +1168,7 @@
     startPuzzle(p.tubes);
   }
   function replayGame() { startPuzzle(initState); }
-  const hasProgress = () => !over && (started || hintsUsed > 0 || hist.length > 0);
+  const hasProgress = () => !over && (started || hintsUsed > 0 || addUsed);
   function confirmLeave(then, label) {
     if (!hasProgress()) { then(); return; }
     showDialog({
@@ -1330,8 +1335,9 @@
   }
   function addTube() {
     if (busy || over || dialogOpen) return;
-    if (addUsed()) { toast('每局只能加一支空试管'); return; }
+    if (addUsed) { toast('每局只能加一支空试管'); return; }
     clearHint(); select(-1);
+    addUsed = true;
     tubes.push([]); hist.push({ t: 'a' });
     const s = makeSlot();
     s.classList.add('dealing'); s.style.setProperty('--d', '0ms'); s.style.setProperty('--i', slots.length);
@@ -1351,7 +1357,7 @@
     labEl.classList.add('won');
     sfx.win();
     const moves = moveCount();
-    const eligible = !addUsed();
+    const eligible = !addUsed;
     const prev = store.records[diff];
     let newMoves = false, newTime = false;
     if (eligible) {
