@@ -977,7 +977,7 @@
     if (over || !hist.length) { store.game = null; }
     else {
       store.game = {
-        diff, init: initState, acc: Math.round(acc), hu: hintsUsed,
+        diff, init: initState, acc: Math.round(acc), started, hu: hintsUsed,
         hist: hist.map(h => h.t === 'a' ? [-1, -1] : [h.a, h.b]),
       };
     }
@@ -1006,7 +1006,7 @@
       }
       if (isSolved(cur)) return false;
       diff = g.diff; store.diff = diff;
-      startPuzzle(g.init, { tubes: cur, hist: h, acc: Number.isFinite(g.acc) && g.acc >= 0 ? g.acc : 0, hu: Number.isInteger(g.hu) ? Math.min(HINT_LIMIT, Math.max(0, g.hu)) : 0 });
+      startPuzzle(g.init, { tubes: cur, hist: h, started: g.started === true, acc: Number.isFinite(g.acc) && g.acc >= 0 ? g.acc : 0, hu: Number.isInteger(g.hu) ? Math.min(HINT_LIMIT, Math.max(0, g.hu)) : 0 });
       return true;
     } catch { return false; }
   }
@@ -1149,10 +1149,12 @@
     acc = resumeState ? resumeState.acc : 0;
     hintsUsed = resumeState ? resumeState.hu : 0;
     hintsLeft = HINT_LIMIT - hintsUsed;
-    sel = -1; busy = false; over = false; started = false; lastTs = null;
+    sel = -1; busy = false; over = false; lastTs = null;
+    started = resumeState?.started === true || acc > 0 || moveCount() > 0;
     labEl.classList.remove('won');
     buildBoard(true);
     updateHUD(); markChips();
+    resume();
     tickId = setInterval(tick, 250);
     persist();
   }
